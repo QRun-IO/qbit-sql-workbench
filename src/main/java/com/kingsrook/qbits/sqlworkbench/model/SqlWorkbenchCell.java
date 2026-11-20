@@ -21,6 +21,7 @@ import java.time.Instant;
 import com.kingsrook.qqq.backend.core.model.data.QField;
 import com.kingsrook.qqq.backend.core.model.data.QRecord;
 import com.kingsrook.qqq.backend.core.model.data.QRecordEntity;
+import com.kingsrook.qqq.backend.core.model.metadata.fields.DynamicDefaultValueBehavior;
 import com.kingsrook.qqq.backend.core.model.metadata.fields.ValueTooLongBehavior;
 
 
@@ -62,10 +63,10 @@ public class SqlWorkbenchCell extends QRecordEntity
    @QField(maxLength = 100)
    private String backendName;
 
-   @QField(isEditable = false)
+   @QField(isEditable = false, dynamicDefaultValueBehavior = DynamicDefaultValueBehavior.CREATE_DATE)
    private Instant createDate;
 
-   @QField(isEditable = false)
+   @QField(isEditable = false, dynamicDefaultValueBehavior = DynamicDefaultValueBehavior.MODIFY_DATE)
    private Instant modifyDate;
 
 
