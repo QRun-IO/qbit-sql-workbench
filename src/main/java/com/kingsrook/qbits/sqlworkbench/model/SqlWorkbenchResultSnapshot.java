@@ -21,6 +21,7 @@ import java.time.Instant;
 import com.kingsrook.qqq.backend.core.model.data.QField;
 import com.kingsrook.qqq.backend.core.model.data.QRecord;
 import com.kingsrook.qqq.backend.core.model.data.QRecordEntity;
+import com.kingsrook.qqq.backend.core.model.metadata.fields.DynamicDefaultValueBehavior;
 import com.kingsrook.qqq.backend.core.model.metadata.fields.ValueTooLongBehavior;
 
 
@@ -72,8 +73,11 @@ public class SqlWorkbenchResultSnapshot extends QRecordEntity
    @QField(isEditable = false, maxLength = 255)
    private String createdByUserId;
 
-   @QField(isEditable = false)
+   @QField(isEditable = false, dynamicDefaultValueBehavior = DynamicDefaultValueBehavior.CREATE_DATE)
    private Instant createDate;
+
+   @QField(isEditable = false, dynamicDefaultValueBehavior = DynamicDefaultValueBehavior.MODIFY_DATE)
+   private Instant modifyDate;
 
 
 
@@ -463,6 +467,37 @@ public class SqlWorkbenchResultSnapshot extends QRecordEntity
    public SqlWorkbenchResultSnapshot withCreateDate(Instant createDate)
    {
       this.createDate = createDate;
+      return (this);
+   }
+
+
+
+   /*******************************************************************************
+    ** Getter for modifyDate
+    *******************************************************************************/
+   public Instant getModifyDate()
+   {
+      return (this.modifyDate);
+   }
+
+
+
+   /*******************************************************************************
+    ** Setter for modifyDate
+    *******************************************************************************/
+   public void setModifyDate(Instant modifyDate)
+   {
+      this.modifyDate = modifyDate;
+   }
+
+
+
+   /*******************************************************************************
+    ** Fluent setter for modifyDate
+    *******************************************************************************/
+   public SqlWorkbenchResultSnapshot withModifyDate(Instant modifyDate)
+   {
+      this.modifyDate = modifyDate;
       return (this);
    }
 

@@ -19,6 +19,7 @@ package com.kingsrook.qbits.sqlworkbench.customizers;
 
 import java.util.List;
 import java.util.Optional;
+import com.kingsrook.qqq.backend.core.actions.customizers.AbstractPreInsertCustomizer;
 import com.kingsrook.qqq.backend.core.exceptions.QException;
 import com.kingsrook.qqq.backend.core.model.actions.tables.delete.DeleteInput;
 import com.kingsrook.qqq.backend.core.model.actions.tables.insert.InsertInput;
@@ -44,8 +45,30 @@ public class AppendOnlyTableCustomizer extends WorkbenchTableCustomizer
     **
     *******************************************************************************/
    @Override
+   public AbstractPreInsertCustomizer.WhenToRun whenToRunPreInsert(InsertInput insertInput, boolean isPreview)
+   {
+      /////////////////////////////////////////////////////////////////////
+      // after QQQ's field behaviors have stamped createDate / modifyDate //
+      /////////////////////////////////////////////////////////////////////
+      return (AbstractPreInsertCustomizer.WhenToRun.BEFORE_UNIQUE_KEY_CHECKS);
+   }
+
+
+
+   /*******************************************************************************
+    ** A row of an append-only table is never modified by a user, so its
+    ** modifyDate is its createDate: the two are one value, not two clock reads.
+    *******************************************************************************/
+   @Override
    public List<QRecord> preInsert(InsertInput insertInput, List<QRecord> records, boolean isPreview) throws QException
    {
+      for(QRecord record : records)
+      {
+         if(record.getValue("createDate") != null)
+         {
+            record.setValue("modifyDate", record.getValue("createDate"));
+         }
+      }
       return (denyUnlessSystem(records));
    }
 
