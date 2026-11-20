@@ -34,7 +34,10 @@ import com.kingsrook.qqq.backend.core.model.data.QRecord;
  *******************************************************************************/
 public class SnapshotTableCustomizer extends WorkbenchTableCustomizer
 {
-   private static final Set<String> EDITABLE = Set.of("id", "label");
+   //////////////////////////////////////////////////////////////////////////////////////
+   // modifyDate is QQQ's own bookkeeping (MODIFY_DATE behavior), set before this hook //
+   //////////////////////////////////////////////////////////////////////////////////////
+   private static final Set<String> EDITABLE = Set.of("id", "label", "modifyDate");
 
 
 

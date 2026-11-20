@@ -53,6 +53,7 @@ CREATE TABLE IF NOT EXISTS sql_workbench_notebook_version (
    saved_by_name VARCHAR(255),
    comment VARCHAR(255),
    create_date TIMESTAMP WITHOUT TIME ZONE,
+   modify_date TIMESTAMP WITHOUT TIME ZONE,
    CONSTRAINT pk_sql_workbench_notebook_version PRIMARY KEY (id),
    CONSTRAINT uq_sql_workbench_notebook_version UNIQUE (notebook_id, version_number),
    CONSTRAINT fk_sql_workbench_notebook_version_notebook FOREIGN KEY (notebook_id) REFERENCES sql_workbench_notebook (id)
@@ -71,6 +72,7 @@ CREATE TABLE IF NOT EXISTS sql_workbench_result_snapshot (
    truncated BOOLEAN,
    created_by_user_id VARCHAR(255),
    create_date TIMESTAMP WITHOUT TIME ZONE,
+   modify_date TIMESTAMP WITHOUT TIME ZONE,
    CONSTRAINT pk_sql_workbench_result_snapshot PRIMARY KEY (id),
    CONSTRAINT fk_sql_workbench_result_snapshot_notebook FOREIGN KEY (notebook_id) REFERENCES sql_workbench_notebook (id)
 );
@@ -130,6 +132,7 @@ CREATE TABLE IF NOT EXISTS sql_workbench_execution (
    error_message TEXT,
    client_ip VARCHAR(64),
    create_date TIMESTAMP WITHOUT TIME ZONE,
+   modify_date TIMESTAMP WITHOUT TIME ZONE,
    CONSTRAINT pk_sql_workbench_execution PRIMARY KEY (id),
    CONSTRAINT uq_sql_workbench_execution_uuid UNIQUE (execution_uuid)
 );
@@ -137,3 +140,24 @@ CREATE INDEX IF NOT EXISTS ix_sql_workbench_execution_user ON sql_workbench_exec
 CREATE INDEX IF NOT EXISTS ix_sql_workbench_execution_start ON sql_workbench_execution (start_time);
 -- the notebook page's "Runs" list joins executions by notebook_id
 CREATE INDEX IF NOT EXISTS ix_sql_workbench_execution_notebook ON sql_workbench_execution (notebook_id);
+
+-- Upgrading from 1.0.0-RC.11 or earlier (table standard dates): the version,
+-- snapshot and execution tables gain modify_date (create_date already exists on
+-- every table). The column is nullable with no default, so adding it changes
+-- only the catalog (no table rewrite, a momentary lock) and the previous release
+-- keeps writing these tables while this runs. The backfill gives existing rows
+-- their create_date, or the time of the migration where there is none; it takes
+-- row locks only, fills only rows that are still empty, and is safe to re-run
+-- (run it again after the old release is gone to fill rows it wrote meanwhile).
+-- On a very large sql_workbench_execution, run the backfill in id ranges, for example
+--   UPDATE sql_workbench_execution SET modify_date = COALESCE(create_date, CURRENT_TIMESTAMP)
+--    WHERE modify_date IS NULL AND id >= 1 AND id < 100001;
+-- Without snake_case backend names the columns are createDate and modifyDate.
+ALTER TABLE sql_workbench_notebook_version ADD COLUMN IF NOT EXISTS modify_date TIMESTAMP WITHOUT TIME ZONE;
+UPDATE sql_workbench_notebook_version SET modify_date = COALESCE(create_date, CURRENT_TIMESTAMP) WHERE modify_date IS NULL;
+
+ALTER TABLE sql_workbench_result_snapshot ADD COLUMN IF NOT EXISTS modify_date TIMESTAMP WITHOUT TIME ZONE;
+UPDATE sql_workbench_result_snapshot SET modify_date = COALESCE(create_date, CURRENT_TIMESTAMP) WHERE modify_date IS NULL;
+
+ALTER TABLE sql_workbench_execution ADD COLUMN IF NOT EXISTS modify_date TIMESTAMP WITHOUT TIME ZONE;
+UPDATE sql_workbench_execution SET modify_date = COALESCE(create_date, CURRENT_TIMESTAMP) WHERE modify_date IS NULL;

@@ -49,6 +49,7 @@ CREATE TABLE IF NOT EXISTS sql_workbench_notebook_version (
    saved_by_name VARCHAR(255),
    comment VARCHAR(255),
    create_date TIMESTAMP,
+   modify_date TIMESTAMP,
    CONSTRAINT pk_sql_workbench_notebook_version PRIMARY KEY (id),
    CONSTRAINT uq_sql_workbench_notebook_version UNIQUE (notebook_id, version_number),
    CONSTRAINT fk_sql_workbench_notebook_version_notebook FOREIGN KEY (notebook_id) REFERENCES sql_workbench_notebook (id)
@@ -67,6 +68,7 @@ CREATE TABLE IF NOT EXISTS sql_workbench_result_snapshot (
    truncated BOOLEAN,
    created_by_user_id VARCHAR(255),
    create_date TIMESTAMP,
+   modify_date TIMESTAMP,
    CONSTRAINT pk_sql_workbench_result_snapshot PRIMARY KEY (id),
    CONSTRAINT fk_sql_workbench_result_snapshot_notebook FOREIGN KEY (notebook_id) REFERENCES sql_workbench_notebook (id)
 );
@@ -114,6 +116,7 @@ CREATE TABLE IF NOT EXISTS sql_workbench_execution (
    error_message VARCHAR(1000000),
    client_ip VARCHAR(64),
    create_date TIMESTAMP,
+   modify_date TIMESTAMP,
    CONSTRAINT pk_sql_workbench_execution PRIMARY KEY (id),
    CONSTRAINT uq_sql_workbench_execution_uuid UNIQUE (execution_uuid)
 );
