@@ -2,7 +2,7 @@
 
 ## Transfer Notebook: the owner is no longer changed by a save (unreleased)
 
-An administrator used to give a notebook to another owner by updating `ownerUserId` on the notebook record, a field the table declares not editable. That update is now refused for everyone, with a 400 that says to use the action. The transfer is the **Transfer Notebook** record action (process `sqlWorkbenchTransferNotebook`, prefixed like the qbit's other process names when you set a prefix): select one notebook, enter the new owner's sign-in id, run.
+An administrator used to give a notebook to another owner by updating `ownerUserId` on the notebook record, a field the table declares not editable. That update is now refused for everyone: an administrator gets a 400 that says to use the action, and anyone else is refused as before. The transfer is the **Transfer Notebook** record action (process `sqlWorkbenchTransferNotebook`, prefixed like the qbit's other process names when you set a prefix): select one notebook, enter the new owner's sign-in id, run.
 
 What to check:
 
