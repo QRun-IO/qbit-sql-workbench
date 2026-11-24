@@ -56,12 +56,16 @@ import com.kingsrook.qqq.backend.core.model.metadata.qbits.QBitComponentMetaData
  **   needs notebook insert permission.
  ** - Restore Version (notebook version): restore it as a new version of the
  **   (owned) notebook; needs notebook edit permission.
+ ** - Transfer Notebook (notebook): give it to another owner; needs the admin
+ **   permission. The owner is not an editable field: this is the only way it
+ **   changes.
  *******************************************************************************/
 public class SqlWorkbenchRecordActionsMetaDataProducer extends QBitComponentMetaDataProducer<MetaDataProducerMultiOutput, SqlWorkbenchQBitConfig>
 {
    public static final String SHARE_NOTEBOOK     = "sqlWorkbenchShareNotebook";
    public static final String DUPLICATE_NOTEBOOK = "sqlWorkbenchDuplicateNotebook";
    public static final String RESTORE_VERSION    = "sqlWorkbenchRestoreNotebookVersion";
+   public static final String TRANSFER_NOTEBOOK  = "sqlWorkbenchTransferNotebook";
 
 
 
@@ -76,14 +80,27 @@ public class SqlWorkbenchRecordActionsMetaDataProducer extends QBitComponentMeta
 
       MetaDataProducerMultiOutput output = new MetaDataProducerMultiOutput();
       output.add(recordAction(config.applyPrefix(SHARE_NOTEBOOK), "Share Notebook", "share", notebook,
-         config.applyPrefix(SqlWorkbenchNotebookShare.TABLE_NAME), TablePermissionSubType.INSERT, SqlWorkbenchRecordActionSteps.ShareNotebookStep.class,
+         permission(config.applyPrefix(SqlWorkbenchNotebookShare.TABLE_NAME), TablePermissionSubType.INSERT), SqlWorkbenchRecordActionSteps.ShareNotebookStep.class,
          List.of(new QFieldMetaData("audienceType", QFieldType.STRING).withLabel("Share With").withIsRequired(true).withPossibleValueSourceName(config.applyPrefix(ShareAudienceType.NAME)),
             new QFieldMetaData("audienceId", QFieldType.STRING).withLabel("User or Group (blank for Everyone)"))));
       output.add(recordAction(config.applyPrefix(DUPLICATE_NOTEBOOK), "Duplicate Notebook", "content_copy", notebook,
-         notebook, TablePermissionSubType.INSERT, SqlWorkbenchRecordActionSteps.DuplicateNotebookStep.class, List.of()));
+         permission(notebook, TablePermissionSubType.INSERT), SqlWorkbenchRecordActionSteps.DuplicateNotebookStep.class, List.of()));
       output.add(recordAction(config.applyPrefix(RESTORE_VERSION), "Restore Version", "restore", config.applyPrefix(SqlWorkbenchNotebookVersion.TABLE_NAME),
-         notebook, TablePermissionSubType.EDIT, SqlWorkbenchRecordActionSteps.RestoreVersionStep.class, List.of()));
+         permission(notebook, TablePermissionSubType.EDIT), SqlWorkbenchRecordActionSteps.RestoreVersionStep.class, List.of()));
+      output.add(recordAction(config.applyPrefix(TRANSFER_NOTEBOOK), "Transfer Notebook", "swap_horiz", notebook,
+         config.getAdminPermissionName(), SqlWorkbenchRecordActionSteps.TransferNotebookStep.class,
+         List.of(new QFieldMetaData(SqlWorkbenchRecordActionSteps.NEW_OWNER_USER_ID, QFieldType.STRING).withLabel("New Owner (sign-in id)").withIsRequired(true).withMaxLength(255))));
       return (output);
+   }
+
+
+
+   /*******************************************************************************
+    ** The name of a table permission.
+    *******************************************************************************/
+   private static String permission(String tableName, TablePermissionSubType subType)
+   {
+      return (tableName + "." + subType.getPermissionSuffix());
    }
 
 
@@ -92,7 +109,7 @@ public class SqlWorkbenchRecordActionsMetaDataProducer extends QBitComponentMeta
     ** A one-record action: optional input form, the backend step (records
     ** loaded through the table's locks), and a result screen.
     *******************************************************************************/
-   private static QProcessMetaData recordAction(String name, String label, String icon, String tableName, String permissionTable, TablePermissionSubType permission,
+   private static QProcessMetaData recordAction(String name, String label, String icon, String tableName, String permissionName,
       Class<? extends BackendStep> step, List<QFieldMetaData> formFields)
    {
       List<QStepMetaData> steps = new ArrayList<>();
@@ -121,7 +138,7 @@ public class SqlWorkbenchRecordActionsMetaDataProducer extends QBitComponentMeta
          .withMaxInputRecords(1)
          .withPermissionRules(new QPermissionRules()
             .withLevel(PermissionLevel.HAS_ACCESS_PERMISSION)
-            .withCustomPermissionChecker(SqlWorkbenchPermissionChecker.requiring(permissionTable + "." + permission.getPermissionSuffix())))
+            .withCustomPermissionChecker(SqlWorkbenchPermissionChecker.requiring(permissionName)))
          .withStepList(steps));
    }
 

@@ -52,7 +52,8 @@ import com.kingsrook.qqq.backend.core.utils.StringUtils;
 /*******************************************************************************
  ** Notebook invariants, the same for the notebook UI and the table UI / API:
  ** - the owner is the creating session's user (only the qbit itself, as the
- **   system user, may insert for someone else, e.g. a migration);
+ **   system user, may insert for someone else, e.g. a migration), and changes
+ **   only in the Transfer Notebook action, never in an edit;
  ** - visibility is derived from the shares (an ALL share = the library);
  ** - currentVersion / createDate are system-managed; a title is required;
  **   parameters are a JSON list;
@@ -62,6 +63,8 @@ import com.kingsrook.qqq.backend.core.utils.StringUtils;
  *******************************************************************************/
 public class NotebookTableCustomizer extends WorkbenchTableCustomizer
 {
+   public static final String OWNER_NOT_EDITABLE_MESSAGE = "The owner cannot be edited: an administrator gives a notebook to another owner with the Transfer Notebook action.";
+
    private static final List<String> CONTENT_FIELDS = List.of("title", "description", "defaultBackendName", "parametersJson");
 
 
@@ -166,10 +169,17 @@ public class NotebookTableCustomizer extends WorkbenchTableCustomizer
          }
          if(changes(record, old, "ownerUserId"))
          {
-            ////////////////////////////////////////////////////////////////
-            // an admin transfer (the lock allows nobody else): the name  //
-            // follows the new owner id, never a client-supplied value    //
-            ////////////////////////////////////////////////////////////////
+            ///////////////////////////////////////////////////////////////////
+            // the owner is not a field anyone edits: it changes only in the //
+            // Transfer Notebook action (NotebookService.transfer), which    //
+            // checks the administrator and records the transfer. The name   //
+            // follows the new owner id, never a client-supplied value       //
+            ///////////////////////////////////////////////////////////////////
+            if(!updateInput.hasFlag(SqlWorkbenchActionFlag.OWNER_TRANSFER))
+            {
+               badInput(record, OWNER_NOT_EDITABLE_MESSAGE);
+               continue;
+            }
             record.setValue("ownerName", record.getValueString("ownerUserId"));
          }
          else
