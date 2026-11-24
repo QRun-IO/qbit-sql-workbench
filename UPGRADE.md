@@ -1,5 +1,20 @@
 # Upgrading
 
+## Transfer Notebook: the owner is no longer changed by a save (unreleased)
+
+An administrator used to give a notebook to another owner by updating `ownerUserId` on the notebook record, a field the table declares not editable. That update is now refused for everyone, with a 400 that says to use the action. The transfer is the **Transfer Notebook** record action (process `sqlWorkbenchTransferNotebook`, prefixed like the qbit's other process names when you set a prefix): select one notebook, enter the new owner's sign-in id, run.
+
+What to check:
+
+- **Permissions.** The action needs the admin permission (`getAdminPermissionName()`, by default `sql_workbench_admin.hasAccess`), which administrators already hold. Nothing new to grant. If roles are generated from the instance's process list, the new process appears there under that same permission.
+- **Clients and scripts** that changed the owner with a table update (`PATCH /qqq/v1/table/sql_workbench_notebook/{id}` with `ownerUserId`, the legacy data route, a bulk edit) must run the process instead: `POST /qqq/v1/processes/sqlWorkbenchTransferNotebook/init` with `recordsParam=recordIds` and `recordIds=<notebook id>`, then `POST /qqq/v1/processes/sqlWorkbenchTransferNotebook/{processUUID}/step/input` with `values={"newOwnerUserId":"<id>"}`. A client that shows the process list of a table needs no change: the action appears on the notebook for administrators, with its form.
+- **Clients that send a whole notebook record back on save** keep working: an `ownerUserId` equal to the stored one is not an attempt to change it.
+- **Your own code** that moved notebooks between owners with `UpdateAction` in a user's session must call `new NotebookService(SqlWorkbenchRuntime.get()).transfer(notebookId, newOwnerUserId, caller)` in an administrator's session, or write as the system user (a migration), which is unchanged.
+
+Each transfer adds a version to the notebook ("Transferred from A to B", saved by the administrator), so `currentVersion` goes up by one and the oldest version beyond `notebookVersionRetention` is pruned as for any other save. The new owner's name is set to their id, as before. No DDL, no setting.
+
+This is the same on every QQQ core the qbit runs on. A QQQ core that refuses a person's write of a field that is not editable would have refused the old way of transferring outright; the action does not depend on that behaviour and is not affected by it.
+
 ## Table standard dates: `modify_date` on three tables (unreleased)
 
 Every table now has `createDate` and `modifyDate` (date-time, not editable, set by QQQ's `CREATE_DATE` and `MODIFY_DATE` field behaviors). Three tables had no `modifyDate`: `sql_workbench_notebook_version`, `sql_workbench_result_snapshot` and `sql_workbench_execution`. The other three already had both columns.

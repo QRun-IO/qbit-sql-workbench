@@ -53,6 +53,7 @@ import com.kingsrook.qqq.backend.core.exceptions.QBadRequestException;
 import com.kingsrook.qqq.backend.core.exceptions.QException;
 import com.kingsrook.qqq.backend.core.exceptions.QNotFoundException;
 import com.kingsrook.qqq.backend.core.exceptions.QPermissionDeniedException;
+import com.kingsrook.qqq.backend.core.model.actions.tables.QInputSource;
 import com.kingsrook.qqq.backend.core.model.actions.tables.delete.DeleteInput;
 import com.kingsrook.qqq.backend.core.model.actions.tables.delete.DeleteOutput;
 import com.kingsrook.qqq.backend.core.model.actions.tables.insert.InsertInput;
@@ -353,6 +354,61 @@ public class NotebookService
       Map<String, Object> body    = new LinkedHashMap<>(content);
       body.put("comment", "Restored version " + versionNumber);
       return (update(id, body, caller));
+   }
+
+
+
+   /*******************************************************************************
+    ** Give a notebook to another owner. An administrator's action (the admin
+    ** permission, checked here whatever the entry point), not an edit: the
+    ** owner is not an editable field, so no person's save sets it.
+    **
+    ** The write is this service's own, made after its checks (the default,
+    ** system, input source) in the administrator's session, so the record
+    ** locks apply and QQQ's record audit names the administrator. The
+    ** transfer is also recorded as a version of the notebook: who gave it,
+    ** from whom and to whom. Shares, cells and pinned results are unchanged;
+    ** the previous owner keeps access only through a share.
+    *******************************************************************************/
+   public Map<String, Object> transfer(Integer id, String newOwnerUserId, Caller caller) throws QException
+   {
+      prepare();
+      if(!QContext.getQSession().hasPermission(config.getAdminPermissionName()))
+      {
+         throw (new QPermissionDeniedException("Only an administrator can transfer a notebook to another owner."));
+      }
+      SqlWorkbenchNotebook notebook = readable(id, caller);
+
+      String newOwner = newOwnerUserId == null ? null : newOwnerUserId.trim();
+      if(!StringUtils.hasContent(newOwner))
+      {
+         throw (new QBadRequestException("A new owner is required."));
+      }
+      if(newOwner.length() > 255)
+      {
+         throw (new QBadRequestException("The new owner's id is too long."));
+      }
+      String previousOwner = notebook.getOwnerUserId();
+      if(newOwner.equals(previousOwner))
+      {
+         throw (new QBadRequestException("That user already owns this notebook."));
+      }
+
+      String comment = "Transferred from " + previousOwner + " to " + newOwner;
+      try(QBackendTransaction transaction = QBackendTransaction.openFor(new InsertInput(table(SqlWorkbenchNotebook.TABLE_NAME))))
+      {
+         UpdateOutput updated = new UpdateAction().execute(new UpdateInput(table(SqlWorkbenchNotebook.TABLE_NAME))
+            .withInputSource(QInputSource.SYSTEM)
+            .withFlag(SqlWorkbenchActionFlag.OWNER_TRANSFER)
+            .withAuditContext("(" + comment + ")")
+            .withTransaction(transaction)
+            .withRecord(new QRecord().withValue("id", id).withValue("ownerUserId", newOwner)));
+         throwIfErrors(updated.getRecords().get(0));
+
+         NotebookVersioning.appendVersion(config, runtime.getClock(), id, comment, transaction);
+         commit(transaction);
+      }
+      return (get(id, caller));
    }
 
 
