@@ -30,7 +30,7 @@ entries:
 
     Notebooks are personal until the owner shares them. You can read your own notebooks and ones shared with you; only the owner (or an administrator) can edit or delete one.
 
-    The record view lists the notebook's **Cells**, **Shares**, **Snapshots (pinned results)**, **Versions** and **Runs**, and has an **Open in Runner** link. Actions: **{{label:sqlWorkbenchShareNotebook}}** and **{{label:sqlWorkbenchDuplicateNotebook}}**.
+    The record view lists the notebook's **Cells**, **Shares**, **Snapshots (pinned results)**, **Versions** and **Runs**, and has an **Open in Runner** link. Actions: **{{label:sqlWorkbenchShareNotebook}}**, **{{label:sqlWorkbenchDuplicateNotebook}}** and, for administrators, **{{label:sqlWorkbenchTransferNotebook}}**.
 
     Creating a notebook here makes you the owner and saves version 1. Deleting a notebook also deletes its cells, versions, pinned results and shares. Past runs stay in **{{label:sql_workbench_execution}}**.
 - key: table:sql_workbench_notebook;section:identity
@@ -68,7 +68,7 @@ entries:
 - key: table:sql_workbench_notebook;field:ownerUserId
   summary: The sign-in id of the owner, set automatically from whoever created the notebook.
   content: |
-    Only an administrator can change it, which transfers the notebook to someone else (the owner name then follows the new id).
+    It is never edited. An administrator gives the notebook to someone else with the **{{label:sqlWorkbenchTransferNotebook}}** action (the owner name then follows the new id).
 - key: table:sql_workbench_notebook;field:ownerName
   summary: The owner's display name, copied from their account when the notebook was created.
 - key: table:sql_workbench_notebook;field:currentVersion
@@ -306,6 +306,16 @@ entries:
   summary: Make your own copy of a notebook you can open, with all its cells, parameters and default database.
   content: |
     The copy is titled "Copy of" followed by the original title, is owned by you, and starts at version 1 with the note "Duplicated from notebook" and the original's number. Sharing, pinned results and run history are not copied. Duplicate a shared notebook to change it, since shared access is read-only. Works on one notebook at a time.
+- key: process:sqlWorkbenchTransferNotebook;slot:help
+  summary: Give the selected notebook to another owner. For administrators only.
+  content: |
+    Select one notebook, enter the sign-in id of the new owner, and run. The new owner can then open and change the notebook; the previous owner keeps access only if the notebook is shared with them. Cells, shares, pinned results and versions stay as they are.
+
+    The transfer is recorded as a new version of the notebook, with the note "Transferred from" the previous owner "to" the new one and your name as the person who saved it. This action is the only way a notebook's owner changes: the owner cannot be edited on the notebook itself.
+- key: process:sqlWorkbenchTransferNotebook;field:newOwnerUserId
+  summary: The sign-in id of the person who will own the notebook.
+  content: |
+    Required. Use the id the person signs in with, exactly as it appears as the owner of their own notebooks. It must differ from the current owner.
 - key: process:sqlWorkbenchRestoreNotebookVersion;slot:help
   summary: Bring back an earlier saved version of a notebook you own.
   content: |

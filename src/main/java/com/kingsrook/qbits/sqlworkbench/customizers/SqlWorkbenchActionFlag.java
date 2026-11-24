@@ -33,6 +33,9 @@ public enum SqlWorkbenchActionFlag implements ActionFlag
    /** pinning a cached result from the notebook UI (snapshot inserts) */
    SNAPSHOT_PIN,
 
+   /** the Transfer Notebook action giving a notebook to another owner */
+   OWNER_TRANSFER,
+
    /** the qbit's own bookkeeping (version bump, visibility sync, cascades) */
    INTERNAL
 }

@@ -47,7 +47,7 @@ The producer adds the following to the instance:
 - **Security key types** `sql_workbench_user` (all-access key `sql_workbench_all_access`) and `sql_workbench_audience`.
 - **Joins** from a notebook to its cells, versions, pinned results, shares, and runs (execution audit rows), with child-list widgets on the notebook's record view, plus an Open in Runner widget there.
 - **Possible value sources** over the notebook table and the share audience types.
-- **Record actions** (processes on a table, never in the nav): Share Notebook, Duplicate Notebook, Restore Version.
+- **Record actions** (processes on a table, never in the nav): Share Notebook, Duplicate Notebook, Restore Version, and, for administrators, Transfer Notebook (give a notebook to another owner).
 - **The `sqlWorkbenchWidget` widget** (type `SQL_WORKBENCH`): the notebook editor.
 - **The home dashboard widgets** ([App home](#app-home)).
 - **The `sqlWorkbench` app.** Its home page is the dashboard. Its nav lists the **Runner** (`sqlWorkbenchRunner`, a child app whose page is the `SQL_WORKBENCH` widget), then the main tables: Notebooks (`sql_workbench_notebook`) and the execution audit (`sql_workbench_execution`). Cells, versions, pinned results and shares are not in the nav; they are child lists on a notebook.
@@ -149,7 +149,7 @@ A session without the access permission gets no keys, so it finds no workbench r
 
 | Table | Read | Write |
 |---|---|---|
-| Notebook | the owner, a share audience of the session, or an admin | the owner or an admin. The owner and visibility are system-managed. |
+| Notebook | the owner, a share audience of the session, or an admin | the owner or an admin. The owner and visibility are system-managed: no save sets them. An admin gives a notebook to another owner with the Transfer Notebook action, which records the transfer as a version. |
 | Cell, version, pinned result | as their notebook | the owner or an admin, through the notebook. Versions are append-only. |
 | Share | the notebook's owner, the audience it names, or an admin | the owner or an admin, with the share permission |
 | Execution (audit) | the user who ran it, or an admin | nobody: append-only, only the qbit writes it |
@@ -170,7 +170,7 @@ The panel only builds text. What runs is what the user executes, under their wor
 
 Everything the Runner does can be done and inspected through the tables. Notebooks and the execution audit are in the SQL Workbench app's nav; the others open from a notebook's record view (or by URL). The same customizers run either way.
 
-- **Notebooks**: create, rename, describe, delete (which removes its cells, versions, pinned results, and shares). The record view has an Open in Runner link and lists the notebook's cells, shares, pinned results, versions, and runs. Record actions: Share Notebook and Duplicate Notebook.
+- **Notebooks**: create, rename, describe, delete (which removes its cells, versions, pinned results, and shares). The record view has an Open in Runner link and lists the notebook's cells, shares, pinned results, versions, and runs. Record actions: Share Notebook, Duplicate Notebook and, for administrators, Transfer Notebook.
 - **Cells**: add (appended at the end, with a generated key), edit, reorder (`sortOrder`), delete. Each change saves a new notebook version, exactly like a save in the notebook UI.
 - **Versions**: read-only history. Restore Version saves the chosen version as a new one.
 - **Shares**: who can read a notebook. `USER` and `GROUP` shares name their audience, matched without regard to case (so user ids and group names must be case-insensitive in the host); `ALL` publishes the notebook to the shared library. The notebook's `visibility` follows its shares.

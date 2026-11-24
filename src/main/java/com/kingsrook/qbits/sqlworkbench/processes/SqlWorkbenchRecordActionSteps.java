@@ -45,7 +45,8 @@ import com.kingsrook.qqq.backend.core.utils.CollectionUtils;
  *******************************************************************************/
 public final class SqlWorkbenchRecordActionSteps
 {
-   public static final String RESULT_MESSAGE = "resultMessage";
+   public static final String RESULT_MESSAGE    = "resultMessage";
+   public static final String NEW_OWNER_USER_ID = "newOwnerUserId";
 
 
 
@@ -158,6 +159,26 @@ public final class SqlWorkbenchRecordActionSteps
          QRecord             version  = selected(input);
          Map<String, Object> restored = notebooks().restore(version.getValueInteger("notebookId"), version.getValueInteger("versionNumber"), caller());
          output.addValue(RESULT_MESSAGE, "Restored version " + version.getValueInteger("versionNumber") + " as version " + restored.get("currentVersion") + ".");
+      }
+   }
+
+
+
+   /*******************************************************************************
+    ** Give the selected notebook to another owner (administrators only; the
+    ** service checks that again, and records who transferred it).
+    *******************************************************************************/
+   public static class TransferNotebookStep implements BackendStep
+   {
+      /*******************************************************************************
+       **
+       *******************************************************************************/
+      @Override
+      public void run(RunBackendStepInput input, RunBackendStepOutput output) throws QException
+      {
+         QRecord             notebook    = selected(input);
+         Map<String, Object> transferred = notebooks().transfer(notebook.getValueInteger("id"), input.getValueString(NEW_OWNER_USER_ID), caller());
+         output.addValue(RESULT_MESSAGE, "Transferred \"" + notebook.getValueString("title") + "\" from " + notebook.getValueString("ownerUserId") + " to " + transferred.get("ownerUserId") + ".");
       }
    }
 }
