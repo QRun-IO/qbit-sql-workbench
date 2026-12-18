@@ -1,4 +1,9 @@
 /*
+ * Copyright (c) 2026 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
  * Copyright 2026 Kingsrook, LLC
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -181,15 +186,15 @@ class TableSecurityMatrixTest extends BaseSqlWorkbenchTest
    private static Set<String> readableTitles(String user)
    {
       return (new TreeSet<>(switch(user)
-      {
-         case OWNER -> List.of("Private", "For reader-3", "For analysts", "Library");
-         case OTHER -> List.of("Library", "Other's own");
-         case SHARED_USER -> List.of("For reader-3", "Library");
-         case GROUP_MEMBER -> List.of("For analysts", "Library");
-         case OTHER_SHARER -> List.of("Library");
-         case ADMIN -> ALL_TITLES;
-         default -> List.<String>of();
-      }));
+         {
+            case OWNER -> List.of("Private", "For reader-3", "For analysts", "Library");
+            case OTHER -> List.of("Library", "Other's own");
+            case SHARED_USER -> List.of("For reader-3", "Library");
+            case GROUP_MEMBER -> List.of("For analysts", "Library");
+            case OTHER_SHARER -> List.of("Library");
+            case ADMIN -> ALL_TITLES;
+            default -> List.<String>of();
+         }));
    }
 
 

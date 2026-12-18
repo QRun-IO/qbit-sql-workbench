@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows Keep a Changelog; versions follow semantic versioning.
 
+## [Unreleased]
+
+### Changed
+- Build 1.0.0-RC.15 locally against QQQ 4.3.0-RC.1 with `qbit-build-parent` 3.0.0-RC.1 and verify-only Gitea checks.
+- Use the parent BOM and pass the configured PostgreSQL image to integration tests. The default remains `postgres:16-alpine`.
+
 ## [1.0.0-RC.4] - Unreleased
 
 ### Added
